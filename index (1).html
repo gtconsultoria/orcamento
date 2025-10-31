@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Orçamento - GT Consultoria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .a4-sheet {
+            background: white;
+            width: 21cm;
+            min-height: 29.7cm;
+            margin: 2rem auto;
+            padding: 2cm;
+            box-shadow: 0 0 15px rgba(0,0,0,0.15);
+            box-sizing: border-box;
+        }
+        
+        /* Estilos para Impressão */
+        @media print {
+            body {
+                background-color: white;
+                margin: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .a4-sheet {
+                box-shadow: none;
+                margin: 0;
+                padding: 1.5cm;
+                width: 100%;
+                height: auto;
+            }
+            input, textarea {
+                border: none !important;
+                background-color: transparent !important;
+                color: black !important;
+                padding: 0 !important;
+                resize: none;
+            }
+            /* Controle de quebra de página */
+            .page-breaker {
+                page-break-after: always;
+            }
+            header, footer, .info-section, .total-section {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="orcamento-container" class="a4-sheet">
+        <!-- O conteúdo será injetado aqui pelo JavaScript -->
+    </div>
+    
+    <!-- Botões de Ação -->
+    <div class="action-buttons max-w-7xl mx-auto py-4 px-8 flex justify-end gap-3 no-print">
+        <button onclick="novoOrcamento()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-5 rounded-lg transition shadow-md">
+            Novo Orçamento
+        </button>
+        <button onclick="imprimirOrcamento()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-5 rounded-lg transition shadow-md">
+            Imprimir / Salvar PDF
+        </button>
+    </div>
+
+    <script>
+        const produtos = { 'EI-001': 'Borda Peito Atérmica - 49,5×20cm', 'EI-002': 'Borda Peito Atérmica - 49×25cm', 'EI-003': 'Borda Peito Atérmica - 49,5×34cm', 'EI-004': 'Borda Semi Boleada Atérmica - 49X20 CM', 'EI-005': 'Borda Semi Boleada Atérmica - 49X25 CM', 'EI-006': 'Borda Semi Boleada Atérmica - 49X30 CM', 'EI-007': 'Borda Semi Boleada Atérmica - 49X49 CM', 'EI-008': 'Borda Stone - 50×25 cm', 'EI-009': 'Borda Grega - 49×30 cm', 'EI-010': 'Grelha Atérmica - 49 cm x 15 cm', 'EI-011': 'Borda 1 Metro - 100×30 cm', 'EI-012': 'Borda 1 Metro - 100×25cm', 'EI-013': 'Borda 1 Metro - 100×20 cm', 'EI-014': 'Piso Atérmico - 49 cm x 49 cm', 'EI-015': 'Cobogó Slit Dupla Face - 40×40×7cm', 'EI-016': 'Cobogó Arrow Dupla Face - 40×40×7cm', 'EI-017': 'Cobogó V Dupla Face - 40x40x7 cm', 'EI-018': 'Cobogó Compass Dupla Face - 40×40×7cm', 'EI-019': 'Cobogó Giardino Dupla Face - 30×30×7cm', 'EI-020': 'Cobogó Z Dupla Face - 40×40×7cm', 'EI-021': 'Cobogó Click Dupla Face - 30×30×7cm', 'EI-022': 'Cobogó Triângulo Dupla Face - 30×30×7cm', 'EI-023': 'Cobogó Trançado - 30x30x9 cm', 'EI-024': 'Cobogó Diamond Dupla Face - 30×30×7cm', 'EI-025': 'Cobogó 4 Pontas Face Única - 39×39×7cm', 'EI-026': 'Cobogó Taco Chinês Face Única - 39×39×7cm', 'EI-027': 'Cobogó 16 Furos Face Única - 39×39×7cm', 'EI-028': 'Cobogó Flor Face Única - 39×39×7cm', 'EI-029': 'Cobogó Arábia Face Única - 39×39×7cm', 'EI-030': 'Pisante Concreto com Efeito Amadeirado - 0,75 m x 0,30 m', 'EI-031': 'Pisante Concreto com Efeito Amadeirado - 1,30 m x 0,30 m', 'EI-032': 'Piso Drenante - 40×40×6cm', 'EI-033': 'Piso Drenante - 10×20×6cm', 'EI-034': 'Piso Drenante - 10×20×8cm', 'EI-035': 'Piso Drenante - 11,5×22,5×6cm', 'EI-036': 'Piso Drenante - 11,5×22,5×8cm', 'EI-037': 'Paver Retangular - 10×20×6cm', 'EI-038': 'Paver Retangular - 10×20×8cm', 'EI-039': 'Unistain 16 Faces - 11,5×22,5×6cm', 'EI-040': 'Unistain 16 Faces - 11,5×22,5×8cm', 'EI-041': 'Piso Tátil - 25×25×3cm', 'EI-042': 'Meio Fio - 80×25×8cm', 'EI-043': 'Guia de Jardim Ondulada - 80×20×4cm', 'EI-044': 'Bloco e Canaleta Vedação - 14×19×39cm', 'EI-045': 'Bate Roda - 50×15×10cm', 'VB-001': 'Corte e Dobra de Aço - Sob Medida', 'VB-002': 'Bloco de Concreto - 09×19×39cm', 'VB-003': 'Bloco de Concreto - 11,5×19×39cm', 'VB-004': 'Bloco de Concreto - 11,5×19×11,5cm', 'VB-005': 'Bloco de Concreto - 12×19×39cl', 'VB-006': 'Bloco de Concreto - 11,5×19×24cm', 'VB-007': 'Bloco de Concreto - 14×19×39cm', 'VB-008': 'Bloco de Concreto - 11,5×19×31,5cm', 'VB-009': 'Bloco de Concreto - 19×19×39cm', 'VB-010': 'Bloco de Concreto - 11,5×19×36,5cm', 'VB-011': 'Meio Bloco de Concreto - 09×19×19cm', 'VB-012': 'Meio Bloco de Concreto - 12×19×19cm', 'VB-013': 'Meio Bloco de Concreto - 14×19×19cm', 'VB-014': 'Meio Bloco de Concreto - 19×19×19cm', 'VB-015': 'Canaleta de Concreto - 09×19×39cm', 'VB-016': 'Canaleta de Concreto - 11,5×19×24cm', 'VB-017': 'Canaleta de Concreto - 11,5×19×36,5cm', 'VB-018': 'Canaleta de Concreto - 11,5×19×39cm', 'VB-019': 'Canaleta de Concreto - 12×19×39cm', 'VB-020': 'Canaleta de Concreto - 14×19×39 cm', 'VB-021': 'Canaleta de Concreto - 19×19×39 cm', 'VB-022': 'Meia Canaleta de Concreto - 09×19×19cm', 'VB-023': 'Meia Canaleta de Concreto - 12×19×19cm', 'VB-024': 'Meia Canaleta de Concreto - 14×19×19cm', 'VB-025': 'Meia Canaleta de Concreto - 19×19×19cm', 'VB-026': 'Jota de Concreto - 11,05×07/19×19cm', 'VB-027': 'Jota de Concreto - 14×19/29×19cm', 'VB-028': 'Jota de Concreto - 14×19/31×19 cm', 'VB-029': 'Pingadeira - Não especificado', 'VB-030': 'Meio Fio - 10×30×80cm', 'VB-031': 'Paver - 10×4×20cm', 'VB-032': 'Paver - 10×6×20cm', 'VB-033': 'Paver - 10×8×20cm', 'VB-034': 'Piso Drenante - 10 X 6 X 20 cm', 'VB-035': 'Concregrama - 50×08×50cm', 'VB-036': 'Aduela PV - 60×20cm', 'VB-037': 'Aduela PV - 60×40cm', 'VB-038': 'Calha - 400 PS 1', 'VB-039': 'Calha - 600 PS 1', 'VB-040': 'Kit Colarinho e Tampa - Não especificado', 'VB-041': 'Tubo de Concreto Pluvial (Sem Armação) - 300 X 1000 X 30mm', 'VB-042': 'Tubo de Concreto Pluvial (Sem Armação) - 400 X 1000 X 40 mm', 'VB-043': 'Tubo de Concreto Pluvial (Sem Armação) - 500×1000×50mm', 'VB-044': 'Tubo de Concreto Pluvial (Sem Armação) - 600 X 1000 X 60 mm', 'VB-045': 'Tubo de Concreto Pluvial (Com Armação) - 600×1000×60mm', 'VB-046': 'Tubo de Concreto Pluvial (Com Armação) - 800×1000×80mm', 'VB-047': 'Tubo de Concreto Pluvial (Com Armação) - 1000×1000×100mm', 'VB-048': 'Tubo de Concreto Pluvial (Com Armação) - 1200×1000×120 mm', 'VB-049': 'Tubo de Concreto Pluvial (Com Armação) - 1500 X 1000 X 130 mm', 'VB-050': 'Poste de Concreto Duplo T - Diversos tamanhos', 'VB-051': 'Poste de Concreto Circular - Diversos tamanhos', 'VB-052': 'Poste Esticador - 12×15×300cm', 'VB-053': 'Poste Esticador - 12×12×300cm', 'VB-054': 'Mourão - 10×10×300cm', 'VB-055': 'Mourão - 10×10×250cm', 'VB-056': 'Escora para Esticador - 10×10×160cm', 'VB-057': 'Telhas de Concreto Coloridas Coppo Vêneto - Não especificado', 'VB-058': 'Cumeeira 3 Vias, 4 Vias, Espigão, Inicial - Não especificado', 'VB-059': 'Passarinheira - Não especificado', 'VB-060': 'Telha Pety Injetada (Transparente) - Não especificado', 'VB-061': 'Galpões Atirantados de Concreto Pré-moldado - Não especificado', 'VB-062': 'Painel Treliçado Pré Fabricado - Não especificado', 'VB-063': 'Painel Treliçado de Contenção - Não especificado', 'VB-064': 'Laje Protendida Tipo Vigota - Não especificado', 'VB-065': 'Laje Treliçada - Não especificado', 'VB-066': 'Lajotas em EPS - Não especificado' };
+        let state = {};
+
+        // Formata um valor numérico para o formato de moeda BRL (R$)
+        function formatarMoeda(valor) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+        }
+
+        // Converte uma string formatada como moeda para um número decimal
+        function parseMoeda(valor) {
+            if (typeof valor !== 'string') return valor || 0;
+            return Number(valor.replace(/[^0-9,-]+/g, "").replace(",", ".")) || 0;
+        }
+        
+        // Ajusta a altura de um textarea dinamicamente com base no conteúdo
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        }
+
+        // Renderiza o conteúdo do orçamento na página
+        function render() {
+            const container = document.getElementById('orcamento-container');
+            let dataAtual = '';
+            // Formata a data atual se existir no estado
+            if (state.data) {
+                const hoje = new Date(state.data);
+                const dataFormatada = hoje.toLocaleDateString('pt-BR');
+                const horaFormatada = hoje.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                dataAtual = `${dataFormatada} às ${horaFormatada}`;
+            }
+
+            container.innerHTML = `
+                <div id="document-content" class="flex flex-col h-full">
+                    <header>
+                        <div class="flex justify-between items-center">
+                            <!-- Logo da GT Consultoria, com fallback para display none se a imagem falhar -->
+                            <img src="https://gtconsultoriadigitalpro.on.drv.tw/gtconsultoriadigitalpro/logo.png" alt="Logo GT Consultoria" class="h-24 w-auto" onerror="this.style.display='none'">
+                            <div class="text-right">
+                                <h1 class="text-3xl font-bold text-gray-800">GT CONSULTORIA</h1>
+                                <p class="text-md text-gray-500">EM PRÉ-MOLDADOS</p>
+                            </div>
+                        </div>
+                        <div class="text-center my-8">
+                            <h2 class="text-4xl font-bold uppercase tracking-wider text-gray-700">Orçamento</h2>
+                        </div>
+                        <div class="text-right text-xs text-gray-500">
+                            <span>Emitido em: <span id="data-atual">${dataAtual}</span></span>
+                        </div>
+                    </header>
+                    <main class="document-main-content">
+                        <section class="grid grid-cols-2 gap-x-12 mt-8 info-section">
+                            <div>
+                                <label for="cliente" class="block text-xs font-bold text-gray-500 uppercase mb-1">Cliente</label>
+                                <input type="text" id="cliente" class="w-full text-lg p-2 border-b-2 border-gray-200 focus:border-blue-500 outline-none transition" placeholder="Nome do Cliente" value="${state.cliente || ''}">
+                            </div>
+                            <div>
+                                <label for="validade" class="block text-xs font-bold text-gray-500 uppercase mb-1">Validade da Proposta</label>
+                                <input type="text" id="validade" class="w-full text-lg p-2 border-b-2 border-gray-200 focus:border-blue-500 outline-none transition" value="${state.validade || '15 dias'}">
+                            </div>
+                            <div class="mt-4">
+                                <label for="cond-pgt" class="block text-xs font-bold text-gray-500 uppercase mb-1">Condição de Pagamento</label>
+                                <input type="text" id="cond-pgt" class="w-full text-lg p-2 border-b-2 border-gray-200 focus:border-blue-500 outline-none transition" placeholder="Ex: À vista" value="${state.condPgt || ''}">
+                            </div>
+                        </section>
+                        <section class="mt-10">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left" id="tabela-itens">
+                                    <thead class="border-b-2 border-gray-300">
+                                        <tr>
+                                            <th class="p-3 text-sm font-bold text-gray-600 uppercase w-[10%]">Cód.</th>
+                                            <th class="p-3 text-sm font-bold text-gray-600 uppercase w-[30%]">Descrição</th>
+                                            <th class="p-3 text-sm font-bold text-gray-600 uppercase w-[10%] text-center">Qtde.</th>
+                                            <th class="p-3 text-sm font-bold text-gray-600 uppercase w-[10%] text-center">Un.</th> 
+                                            <th class="p-3 text-sm font-bold text-gray-600 uppercase w-[15%] text-right">Preço Unit.</th>
+                                            <th class="p-3 text-sm font-bold text-gray-600 uppercase w-[12%] text-right">Preço Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="itens-orcamento">
+                                        ${state.itens.map((item, index) => `
+                                            <tr class="border-b border-gray-200" data-index="${index}">
+                                                <td class="p-2 align-top"><input type="text" name="codigo" class="w-full p-1 bg-transparent border-none rounded-md text-left focus:ring-0" value="${item.codigo || ''}"></td>
+                                                <td class="p-2 align-top"><textarea name="descricao" rows="1" class="w-full p-1 bg-transparent border-none rounded-md focus:ring-0 resize-none overflow-hidden">${item.descricao || ''}</textarea></td>
+                                                <td class="p-2 align-top"><input type="number" name="quantidade" class="w-full p-1 bg-transparent border-none rounded-md text-center focus:ring-0" value="${item.quantidade || 1}" min="0" step="any"></td>
+                                                <td class="p-2 align-top">
+                                                    <select name="unidade" class="w-full p-1 bg-transparent border-none rounded-md text-center focus:ring-0">
+                                                        <option value="" ${item.unidade === '' ? 'selected' : ''}></option>
+                                                        <option value="KG" ${item.unidade === 'KG' ? 'selected' : ''}>KG</option>
+                                                        <option value="UN" ${item.unidade === 'UN' ? 'selected' : ''}>UN</option>
+                                                        <option value="PC" ${item.unidade === 'PC' ? 'selected' : ''}>PC</option>
+                                                        <option value="MT" ${item.unidade === 'MT' ? 'selected' : ''}>MT</option>
+                                                        <option value="LT" ${item.unidade === 'LT' ? 'selected' : ''}>LT</option>
+                                                        <option value="CX" ${item.unidade === 'CX' ? 'selected' : ''}>CX</option>
+                                                        <option value="DZ" ${item.unidade === 'DZ' ? 'selected' : ''}>DZ</option>
+                                                        <option value="M2" ${item.unidade === 'M2' ? 'selected' : ''}>M2</option>
+                                                        <option value="CM" ${item.unidade === 'CM' ? 'selected' : ''}>CM</option>
+                                                        <option value="MM" ${item.unidade === 'MM' ? 'selected' : ''}>MM</option>
+                                                        <option value="KM" ${item.unidade === 'KM' ? 'selected' : ''}>KM</option>
+                                                        <option value="GR" ${item.unidade === 'GR' ? 'selected' : ''}>GR</option>
+                                                        <option value="HL" ${item.unidade === 'HL' ? 'selected' : ''}>HL</option>
+                                                        <option value="ML" ${item.unidade === 'ML' ? 'selected' : ''}>ML</option>
+                                                        <option value="TON" ${item.unidade === 'TON' ? 'selected' : ''}>TON</option>
+                                                        <option value="SC" ${item.unidade === 'SC' ? 'selected' : ''}>SC</option>
+                                                        <option value="FAR" ${item.unidade === 'FAR' ? 'selected' : ''}>FAR</option>
+                                                        <option value="KIT" ${item.unidade === 'KIT' ? 'selected' : ''}>KIT</option>
+                                                        <option value="PR" ${item.unidade === 'PR' ? 'selected' : ''}>PR</option>
+                                                        <option value="RES" ${item.unidade === 'RES' ? 'selected' : ''}>RES</option>
+                                                        <option value="JGS" ${item.unidade === 'JGS' ? 'selected' : ''}>JGS</option>
+                                                        <option value="ROLO" ${item.unidade === 'ROLO' ? 'selected' : ''}>ROLO</option>
+                                                        <option value="MIL" ${item.unidade === 'MIL' ? 'selected' : ''}>MIL</option>
+                                                        <option value="CJM" ${item.unidade === 'CJM' ? 'selected' : ''}>CJM</option>
+                                                        <option value="GL" ${item.unidade === 'GL' ? 'selected' : ''}>GL</option>
+                                                        <option value="TUB" ${item.unidade === 'TUB' ? 'selected' : ''}>TUB</option>
+                                                        <option value="CIL" ${item.unidade === 'CIL' ? 'selected' : ''}>CIL</option>
+                                                        <option value="CONJ" ${item.unidade === 'CONJ' ? 'selected' : ''}>CONJ</option>
+                                                        <option value="CT" ${item.unidade === 'CT' ? 'selected' : ''}>CT</option>
+                                                        <option value="M3" ${item.unidade === 'M3' ? 'selected' : ''}>M3</option>
+                                                        <option value="PA" ${item.unidade === 'PA' ? 'selected' : ''}>PA</option>
+                                                        <option value="CM2" ${item.unidade === 'CM2' ? 'selected' : ''}>CM2</option>
+                                                        <option value="CM3" ${item.unidade === 'CM3' ? 'selected' : ''}>CM3</option>
+                                                    </select>
+                                                </td> 
+                                                <td class="p-2 align-top"><input type="text" name="preco_unit" class="w-full p-1 bg-transparent border-none rounded-md text-right focus:ring-0" placeholder="R$ 0,00" value="${formatarMoeda(item.preco_unit || 0)}"></td>
+                                                <td class="p-2 align-top text-right font-medium text-gray-700 preco-total">${formatarMoeda((item.quantidade || 0) * (item.preco_unit || 0))}</td>
+                                                <td class="p-2 align-top text-center no-print"><button class="remover-item text-red-500 hover:text-red-700 font-bold">X</button></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button id="adicionar-item" class="no-print mt-4 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition">+ Adicionar Item</button>
+                            <div class="flex justify-end mt-6 total-section">
+                                <div class="w-2/5">
+                                    <div class="bg-gray-100 p-4 rounded-lg">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-lg font-bold text-gray-800">TOTAL:</span>
+                                            <span id="total-geral" class="text-2xl font-bold text-blue-600">${formatarMoeda(state.total || 0)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </main>
+                    <footer class="mt-12 pt-6">
+                        <div class="mb-12">
+                            <label for="observacoes" class="block text-xs font-bold text-gray-500 uppercase mb-2">Observações</label>
+                            <textarea id="observacoes" rows="2" class="w-full text-sm p-2 border-b-2 border-gray-200 focus:border-blue-500 outline-none transition" placeholder="Adicione informações adicionais...">${state.observacoes || ''}</textarea>
+                        </div>
+                        <div class="flex justify-center text-center">
+                            <div>
+                                <div class="border-t-2 border-gray-400 pt-2 w-80">
+                                    <p class="text-md font-semibold">GUSTAVO TOMAZ</p>
+                                    <p class="text-xs text-gray-500">(62) 9.9815-0554 | (62) 9.9843-1219</p>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            `;
+            attachEventListeners();
+            document.querySelectorAll('textarea').forEach(autoResizeTextarea);
+        }
+
+        // Atualiza uma propriedade do estado principal e recalcula totais e renderiza
+        function updateState(key, value) {
+            state[key] = value;
+            calculateTotals();
+            render();
+        }
+        
+        // Atualiza uma propriedade de um item específico no estado e recalcula totais
+        // Não chama render() aqui para evitar perda de foco durante a digitação
+        function updateItemState(index, key, value) {
+            state.itens[index][key] = value;
+            calculateTotals();
+        }
+
+        // Calcula o total geral do orçamento
+        function calculateTotals() {
+            state.total = state.itens.reduce((acc, item) => {
+                const totalItem = (item.quantidade || 0) * (item.preco_unit || 0);
+                return acc + totalItem;
+            }, 0);
+        }
+
+        // Anexa os event listeners aos elementos dinâmicos da página
+        function attachEventListeners() {
+            document.getElementById('cliente').addEventListener('input', (e) => state.cliente = e.target.value);
+            document.getElementById('validade').addEventListener('input', (e) => state.validade = e.target.value);
+            document.getElementById('cond-pgt').addEventListener('input', (e) => state.condPgt = e.target.value);
+            document.getElementById('observacoes').addEventListener('input', (e) => {
+                state.observacoes = e.target.value;
+                autoResizeTextarea(e.target);
+            });
+            document.getElementById('adicionar-item').addEventListener('click', adicionarLinha);
+            
+            document.querySelectorAll('#itens-orcamento tr').forEach(row => {
+                const index = parseInt(row.dataset.index);
+                
+                const codigoInput = row.querySelector('input[name="codigo"]');
+                codigoInput.addEventListener('input', (e) => {
+                    // Atualiza o estado sem renderizar imediatamente para não perder o foco
+                    const codigoDigitado = e.target.value.toUpperCase();
+                    state.itens[index].codigo = codigoDigitado;
+                    // Se o código digitado corresponde a um produto, atualiza a descrição
+                    state.itens[index].descricao = produtos[codigoDigitado] || state.itens[index].descricao;
+                });
+                codigoInput.addEventListener('blur', render); // Renderiza ao sair do campo
+
+                const descricaoTextarea = row.querySelector('textarea[name="descricao"]');
+                descricaoTextarea.addEventListener('input', (e) => {
+                    state.itens[index].descricao = e.target.value;
+                    autoResizeTextarea(e.target);
+                });
+                // A descrição não precisa de render no blur se autoResizeTextarea já está ajustando
+                // E a renderização geral vai ocorrer quando outro campo for editado e perder o foco.
+
+                const quantidadeInput = row.querySelector('input[name="quantidade"]');
+                quantidadeInput.addEventListener('input', (e) => updateItemState(index, 'quantidade', parseFloat(e.target.value)));
+                quantidadeInput.addEventListener('blur', render); // Renderiza ao sair do campo
+                
+                // Event listener para o campo de unidade (agora é um select)
+                const unidadeSelect = row.querySelector('select[name="unidade"]');
+                unidadeSelect.addEventListener('change', (e) => updateItemState(index, 'unidade', e.target.value));
+                unidadeSelect.addEventListener('blur', render); // Renderiza ao sair do campo
+
+                const precoUnitInput = row.querySelector('input[name="preco_unit"]');
+                precoUnitInput.addEventListener('input', (e) => {
+                    const valorNumerico = parseMoeda(e.target.value);
+                    state.itens[index].preco_unit = valorNumerico;
+                    calculateTotals();
+                    // Não renderiza aqui para não perder o foco e a posição do cursor
+                });
+                precoUnitInput.addEventListener('blur', render); // Re-renderiza tudo ao sair do campo para formatar corretamente
+
+                row.querySelector('.remover-item').addEventListener('click', () => removerLinha(index));
+            });
+        }
+
+        // Adiciona uma nova linha de item ao orçamento
+        function adicionarLinha() {
+            state.itens.push({ quantidade: 1, preco_unit: 0, unidade: '' }); // Inicializa unidade vazia
+            render();
+        }
+
+        // Remove uma linha de item do orçamento
+        function removerLinha(index) {
+            state.itens.splice(index, 1);
+            calculateTotals();
+            render();
+        }
+
+        // Reinicia o orçamento para um estado inicial
+        function novoOrcamento() {
+            state = {
+                data: new Date(),
+                cliente: '',
+                validade: '15 dias',
+                condPgt: '',
+                observacoes: '',
+                itens: [{ quantidade: 1, preco_unit: 0, unidade: '' }], // Inicializa o primeiro item com unidade
+                total: 0
+            };
+            render();
+        }
+        
+        // Imprime o orçamento (abre a caixa de diálogo de impressão do navegador)
+        function imprimirOrcamento() {
+            window.print();
+        }
+
+        // Inicialização: carrega um novo orçamento quando a página é carregada
+        window.onload = () => {
+            novoOrcamento();
+        };
+    </script>
+</body>
+</html>
